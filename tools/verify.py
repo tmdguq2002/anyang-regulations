@@ -3,10 +3,11 @@ import json,re,html,pymupdf
 from collections import Counter
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent;d=pymupdf.open(R/'raw/규정집_20261222.pdf');regs=json.load(open(R/'tools/regs.json'))
+NORM=str.maketrans({'․':'·','ᆞ':'·','・':'·','･':'·','‧':'·','ž':'·','➀':'①','➁':'②','➂':'③','ⓛ':'①','｢':'「','｣':'」','⌜':'「','⌟':'」'})
 sq=lambda s:re.sub(r'\s+','',s)
 bad=0
 for r in regs:
-    raw=[d[p-1].get_text() for p in range(r['s'],r['e']+1)]
+    raw=[d[p-1].get_text().translate(NORM).replace('\uf000','').replace('\uffff','') for p in range(r['s'],r['e']+1)]
     full=''.join(raw)
     md=(R/f'docs/reg/{r["code"]}.md').read_text(); an=R/f'docs/annex/{r["code"]}.md'; an=an.read_text() if an.exists() else ''
     heads=set(re.findall(r'^### 제\s*(\d+)\s*조',md,re.M)); orig=set(re.findall(r'^\s*제\s*(\d+)\s*조\s*(?:의\s*\d+)?\s*\(',full,re.M))

@@ -63,7 +63,7 @@ for r in regs:
         out.append(res+ln[pos:])
     r['_md']='\n'.join(out)
 for r in regs:
-    c=r['code'];o=['','---','','## 연결된 사규 { #links }','']
+    c=r['code'];o=['','## 연결된 사규 { #links }','']
     up=by.get(c[:4]) if len(c)==6 else None; down=[x for x in regs if len(c)==4 and len(x['code'])==6 and x['code'].startswith(c)]
     lk=lambda x:f'[{x["title"]}]({x["code"]}.md)'
     if up:o+=[f'- **상위 규정:** {lk(up)}']
@@ -74,8 +74,46 @@ for r in regs:
     if fr:
         o+=['- **이 사규를 인용한 곳:**']
         for s,v in fr:o+=[f'    - {lk(s)}: '+', '.join(f'[{n}]({s["code"]}.md#{a})' if a else n for n,a in v[:12])]
-    o+=['',f'[그래프에서 보기](../graph.md?focus={c})'.replace('.md?focus=','/?focus=') if False else '[전체 연결 그래프](../graph.md)','']
+    o+=['',f'[그래프에서 보기](../graph.md?focus={c})'.replace('.md?focus=','/?focus=') if False else '']
     (D/f'reg/{c}.md').write_text(r['_md']+'\n'.join(o),encoding='utf8')
+REVT=re.compile(r'&lt;\s*(?:(?:개정|신설|삭제|본조|전문|본항|종전|제목|전부|일부)[^&]*?)&gt;|\\\[(?:본조|전문|제목|종전|본항|개정|신설)[^\]]*?\\\]|〔(?:본조|전문|제목|종전|본항)[^〕]*〕')
+def dress(r,md):
+    # 읽기용 구조: 조 단위 묶음, 개정표시 흐리게, 항 내어쓰기, 부칙 접기, 별표 목록
+    top,_,rest=md.partition('\n## 연결된 사규'); out=[];sup=[];ins=False;hdr=0;op=False
+    def close():
+        nonlocal op
+        if op: out.extend(['','</section>','']); op=False
+    for ln in top.split('\n'):
+        if ln.startswith('---') and hdr<2: hdr+=1; out.append(ln); continue
+        if hdr>=2 and not ln.startswith(('    ','???')):
+            ln=REVT.sub(lambda m:'<span class="rev">'+m[0].replace('&lt;','‹').replace('&gt;','›').strip()+'</span>',ln)
+        if re.match(r'## 부\s*칙',ln): close(); ins=True; sup.append('**'+ln[3:].strip()+'**'); continue
+        if ln=='---': close(); ins=False; continue
+        if ins:
+            if ln.startswith('### '): ln='**'+re.sub(r'\s*\{ #.*\}$','',ln[4:])+'**'
+            sup.append(ln); continue
+        if ln.startswith('## '):
+            close()
+            if re.match(r'## 제\s*\d+\s*(절|관)',ln): ln+=' { .jeol }'
+        m=re.match(r'### (제\s*\d+\s*조(?:의\s*\d+)?)\s*(.*?)\s*(\{ #.*\})$',ln)
+        if m:
+            close(); out+=['<section class="art" markdown>','']; op=True
+            ln=f'### {re.sub(chr(92)+"s","",m[1])}{m[2]} {m[3]}'
+        out.append(ln)
+        if re.match(r'^(<span class="rev">)?[①-⑳㉑-㉟]',ln): out.append('{: .n0 }')
+    close()
+    if r['ann']:
+        out+=['## 별표·서식 { #annex }','','<div class="alist" markdown>','']
+        for i,(k,t) in enumerate(zip(r['annex'],r['annex_t']),1):
+            k=re.sub(r'[\[\]［］<>〈〉【】〔〕]','',k); k=re.sub(r'^별표(?=\S)','별표 ',k); k=re.sub(r'^별지(?=\S)','별지 ',k).replace('서식',' 서식')
+            out+=[f'[<b>{k}</b> {t}](../annex/{r["code"]}.md#x{i})','']
+        out+=['</div>','']
+    if sup:
+        n=sum(1 for x in sup if re.match(r'\*\*부\s*칙',x))
+        out+=['## 부칙 { #sup }','',f'??? quote "부칙 {n}건 펼치기"','']+[('    '+x if x.strip() else '') for x in sup]+['']
+    return '\n'.join(out).rstrip()+'\n\n## 연결된 사규'+rest
+for r in regs:
+    f=D/f'reg/{r["code"]}.md'; f.write_text(dress(r,f.read_text()),encoding='utf8')
 nodes=[dict(id=r['code'],name=r['title'],part=r['part']) for r in regs]
 E=[dict(source=a,target=b,n=n,kind='cite') for (a,b),n in edges.items()]
 E+=[dict(source=r['code'],target=r['code'][:4],n=1,kind='tree') for r in regs if len(r['code'])==6 and r['code'][:4] in by]
@@ -91,8 +129,5 @@ hide: [toc, navigation]
 
 <div id="reg-graph"></div>
 ''',encoding='utf8')
-idx=(D/'index.md').read_text()
-idx=idx.replace('공식 효력은 원본 규정집이 우선합니다.','참고용으로 정리한 비공식 사본이며, 공식 효력은 원본 규정집이 우선합니다.\n\n[연결 그래프 보기](graph.md){ .md-button .md-button--primary }',1)
-(D/'index.md').write_text(idx,encoding='utf8')
 print('인용관계',len(edges),'인용횟수',sum(edges.values()),dict(stat),'고립',sum(1 for r in regs if not any(r['code'] in (e['source'],e['target']) for e in E)))
 json.dump(samples,open('/tmp/samples.json','w'),ensure_ascii=False)

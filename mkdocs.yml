@@ -5,97 +5,97 @@ theme:
   language: ko
   font: false
   palette:
-    - {scheme: default, toggle: {icon: material/weather-night, name: 어두운 화면}}
-    - {scheme: slate, toggle: {icon: material/weather-sunny, name: 밝은 화면}}
-  features: [navigation.instant, navigation.instant.preview, navigation.top, navigation.tabs, search.highlight, search.suggest, toc.follow]
+    - {scheme: default, primary: white, accent: indigo, toggle: {icon: material/weather-night, name: 어두운 화면}}
+    - {scheme: slate, primary: black, accent: indigo, toggle: {icon: material/weather-sunny, name: 밝은 화면}}
+  features: [navigation.instant, navigation.instant.preview, navigation.top, search.highlight, search.suggest, toc.follow]
 plugins:
   - search:
       lang: ko
-extra_css: [css/extra.css]
-extra_javascript: [js/force-graph.min.js, js/graph.js]
-markdown_extensions: [admonition, attr_list, tables, pymdownx.details, pymdownx.superfences, {toc: {permalink: true}}]
+extra_css: ["https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css", css/extra.css]
+extra_javascript: [js/force-graph.min.js, js/graph.js, js/reader.js]
+markdown_extensions: [admonition, attr_list, md_in_html, tables, pymdownx.details, pymdownx.superfences, {toc: {permalink: "#"}}]
 not_in_nav: |
   /annex/
 nav:
   - 홈: index.md
   - 연결 그래프: graph.md
-  - "Ⅰ. 설치조례․정관":
-    - "01 안양도시공사 설립 및 운영 조례": reg/01.md
-    - "0101 안양도시공사 정관": reg/0101.md
-  - "Ⅱ. 조직․인사":
-    - "0201 직제규정": reg/0201.md
-    - "0202 인사규정": reg/0202.md
-    - "020201 인사규정 시행내규": reg/020201.md
-    - "020202 직원 경고 등 처분에 관한 내규": reg/020202.md
-    - "020203 기능인재추천채용제 운영내규": reg/020203.md
-    - "020204 포상에 관한 내규": reg/020204.md
-    - "020205 부서평가에 관한 내규": reg/020205.md
-    - "020206 시간선택제 일자리 운영내규": reg/020206.md
-    - "020207 노사협의회 운영내규": reg/020207.md
-    - "0203 임원 인사규정": reg/0203.md
-    - "0204 임원추천 위원회 운영규정": reg/0204.md
-    - "0205 이사회 운영규정": reg/0205.md
-    - "0206 기간제 및 단시간근로자 인사규정": reg/0206.md
-  - "Ⅲ. 보수․복리후생":
-    - "0301 보수규정": reg/0301.md
-    - "0302 복리후생규정": reg/0302.md
-    - "030201 피복 지급 등에 관한 내규": reg/030201.md
-    - "030202 구내식당 운영에 관한 내규": reg/030202.md
-    - "0303 연봉제규정": reg/0303.md
-  - "Ⅳ. 감사․복무․일반업무":
-    - "0401 감사규정": reg/0401.md
-    - "040101 일상감사 시행 내규": reg/040101.md
-    - "040102 임․직원 행동강령": reg/040102.md
-    - "040103 성희롱・성폭력 예방에 관한 내규": reg/040103.md
-    - "040104 직무관련 범죄 고발 내규": reg/040104.md
-    - "040105 고문 변호사 운영 내규": reg/040105.md
-    - "040106 적극행정 면책제도 운영내규": reg/040106.md
-    - "040107 직장 내 괴롭힘 예방 및 대응 시행내규": reg/040107.md
-    - "040108 고문 공인노무사 운영내규": reg/040108.md
-    - "0402 사무관리규정": reg/0402.md
-    - "040201 사무관리규정 시행내규": reg/040201.md
-    - "040202 직인관리내규": reg/040202.md
-    - "040203 제안제도 운영에 관한 내규": reg/040203.md
-    - "040204 전자결재시스템 운영 내규": reg/040204.md
-    - "040205 차량 관리 내규": reg/040205.md
-    - "040206 홈페이지 운영 관리 내규": reg/040206.md
-    - "040207 상품권 구매․사용 및 관리에 관한 내규": reg/040207.md
-    - "040208 행정정보 공동이용 운영내규": reg/040208.md
-    - "040209 사규 공개 시스템 운영 내규": reg/040209.md
-    - "040210 신분증 발급에 관한 내규": reg/040210.md
-    - "040211 정보공개 운영 내규": reg/040211.md
-    - "040212 유실물 취급 내규": reg/040212.md
-    - "0403 사규관리 규정": reg/0403.md
-    - "0404 사무위임전결규정": reg/0404.md
-    - "0405 취업규정": reg/0405.md
-    - "0406 당직근무규정": reg/0406.md
-    - "0407 민원사무 처리 규정": reg/0407.md
-    - "0408 인권경영 운영규정": reg/0408.md
-    - "0409 안전관리규정": reg/0409.md
-    - "0410 기록관 운영규정": reg/0410.md
+  - "Ⅰ. 설치조례·정관":
+    - "안양도시공사 설립 및 운영 조례": reg/01.md
+    - "안양도시공사 정관": reg/0101.md
+  - "Ⅱ. 조직·인사":
+    - "직제규정": reg/0201.md
+    - "인사규정": reg/0202.md
+    - "└ 인사규정 시행내규": reg/020201.md
+    - "└ 직원 경고 등 처분에 관한 내규": reg/020202.md
+    - "└ 기능인재추천채용제 운영내규": reg/020203.md
+    - "└ 포상에 관한 내규": reg/020204.md
+    - "└ 부서평가에 관한 내규": reg/020205.md
+    - "└ 시간선택제 일자리 운영내규": reg/020206.md
+    - "└ 노사협의회 운영내규": reg/020207.md
+    - "임원 인사규정": reg/0203.md
+    - "임원추천 위원회 운영규정": reg/0204.md
+    - "이사회 운영규정": reg/0205.md
+    - "기간제 및 단시간근로자 인사규정": reg/0206.md
+  - "Ⅲ. 보수·복리후생":
+    - "보수규정": reg/0301.md
+    - "복리후생규정": reg/0302.md
+    - "└ 피복 지급 등에 관한 내규": reg/030201.md
+    - "└ 구내식당 운영에 관한 내규": reg/030202.md
+    - "연봉제규정": reg/0303.md
+  - "Ⅳ. 감사·복무·일반업무":
+    - "감사규정": reg/0401.md
+    - "└ 일상감사 시행 내규": reg/040101.md
+    - "└ 임·직원 행동강령": reg/040102.md
+    - "└ 성희롱·성폭력 예방에 관한 내규": reg/040103.md
+    - "└ 직무관련 범죄 고발 내규": reg/040104.md
+    - "└ 고문 변호사 운영 내규": reg/040105.md
+    - "└ 적극행정 면책제도 운영내규": reg/040106.md
+    - "└ 직장 내 괴롭힘 예방 및 대응 시행내규": reg/040107.md
+    - "└ 고문 공인노무사 운영내규": reg/040108.md
+    - "사무관리규정": reg/0402.md
+    - "└ 사무관리규정 시행내규": reg/040201.md
+    - "└ 직인관리내규": reg/040202.md
+    - "└ 제안제도 운영에 관한 내규": reg/040203.md
+    - "└ 전자결재시스템 운영 내규": reg/040204.md
+    - "└ 차량 관리 내규": reg/040205.md
+    - "└ 홈페이지 운영 관리 내규": reg/040206.md
+    - "└ 상품권 구매·사용 및 관리에 관한 내규": reg/040207.md
+    - "└ 행정정보 공동이용 운영내규": reg/040208.md
+    - "└ 사규 공개 시스템 운영 내규": reg/040209.md
+    - "└ 신분증 발급에 관한 내규": reg/040210.md
+    - "└ 정보공개 운영 내규": reg/040211.md
+    - "└ 유실물 취급 내규": reg/040212.md
+    - "사규관리 규정": reg/0403.md
+    - "사무위임전결규정": reg/0404.md
+    - "취업규정": reg/0405.md
+    - "당직근무규정": reg/0406.md
+    - "민원사무 처리 규정": reg/0407.md
+    - "인권경영 운영규정": reg/0408.md
+    - "안전관리규정": reg/0409.md
+    - "기록관 운영규정": reg/0410.md
   - "Ⅴ. 재무관리":
-    - "0501 회계규정": reg/0501.md
-    - "050101 법인카드 관리 내규": reg/050101.md
-    - "0502 물품관리 규정": reg/0502.md
-    - "050201 공유재산 관리 내규": reg/050201.md
-    - "0503 여비규정": reg/0503.md
-    - "050301 공무 국외여행 운영 내규": reg/050301.md
+    - "회계규정": reg/0501.md
+    - "└ 법인카드 관리 내규": reg/050101.md
+    - "물품관리 규정": reg/0502.md
+    - "└ 공유재산 관리 내규": reg/050201.md
+    - "여비규정": reg/0503.md
+    - "└ 공무 국외여행 운영 내규": reg/050301.md
   - "Ⅵ. 건설사업":
-    - "0601 개발업무규정": reg/0601.md
-    - "060101 기술자문위원회 운영 시행 내규": reg/060101.md
-    - "060102 개발사업자문위원회 시행내규": reg/060102.md
-    - "0602 건설공사 안전관리 규정": reg/0602.md
-    - "060201 투자심의위원회 시행내규": reg/060201.md
-    - "0603 건설공사 집행규정": reg/0603.md
+    - "개발업무규정": reg/0601.md
+    - "└ 기술자문위원회 운영 시행 내규": reg/060101.md
+    - "└ 개발사업자문위원회 시행내규": reg/060102.md
+    - "건설공사 안전관리 규정": reg/0602.md
+    - "└ 투자심의위원회 시행내규": reg/060201.md
+    - "건설공사 집행규정": reg/0603.md
   - "Ⅶ. 사업관리":
-    - "0701 주택관리규정": reg/0701.md
-    - "070101 주택관리규정 시행내규": reg/070101.md
-    - "0702 임대규정": reg/0702.md
-    - "070201 임대규정 시행내규": reg/070201.md
-    - "0703 분양규정": reg/0703.md
-    - "070301 분양규정 시행내규": reg/070301.md
-    - "0704 용지업무규정": reg/0704.md
-    - "070401 용지업무규정 시행내규": reg/070401.md
-    - "0705 보상규정": reg/0705.md
-    - "0706 택지개발 선수금 규정": reg/0706.md
-    - "0707 출자회사 관리규정": reg/0707.md
+    - "주택관리규정": reg/0701.md
+    - "└ 주택관리규정 시행내규": reg/070101.md
+    - "임대규정": reg/0702.md
+    - "└ 임대규정 시행내규": reg/070201.md
+    - "분양규정": reg/0703.md
+    - "└ 분양규정 시행내규": reg/070301.md
+    - "용지업무규정": reg/0704.md
+    - "└ 용지업무규정 시행내규": reg/070401.md
+    - "보상규정": reg/0705.md
+    - "택지개발 선수금 규정": reg/0706.md
+    - "출자회사 관리규정": reg/0707.md

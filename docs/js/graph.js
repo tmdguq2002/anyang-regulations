@@ -14,7 +14,7 @@
       .linkDirectionalArrowLength(l=>l.kind==='cite'?3:0).linkDirectionalArrowRelPos(1)
       .nodeCanvasObject((n,ctx,s)=>{const r=2+Math.sqrt(nb[n.id].size)*1.3;ctx.globalAlpha=lit(n.id)?1:.12;ctx.fillStyle=colors[n.part[0]]||'#888';
         ctx.beginPath();ctx.arc(n.x,n.y,r,0,7);ctx.fill();
-        if(s>1.1||nb[n.id].size>9||(hot&&lit(n.id))){ctx.font=`${11/s}px sans-serif`;ctx.textAlign='center';ctx.fillStyle=dark()?'#eee':'#222';ctx.fillText(n.name,n.x,n.y+r+11/s);}
+        if(s>1.1||nb[n.id].size>9||(hot&&lit(n.id))){ctx.font=`${11/s}px Pretendard Variable,sans-serif`;ctx.textAlign='center';ctx.fillStyle=dark()?'#eee':'#222';ctx.fillText(n.name,n.x,n.y+r+11/s);}
         ctx.globalAlpha=1;})
       .nodePointerAreaPaint((n,c,ctx)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(n.x,n.y,4+Math.sqrt(nb[n.id].size)*1.3,0,7);ctx.fill();})
       .onNodeHover(n=>{hot=n?n.id:null;el.style.cursor=n?'pointer':'';})

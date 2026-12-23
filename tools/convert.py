@@ -1,16 +1,20 @@
 """규정집 PDF -> 규정별 마크다운(본문) + 별표·서식(PDF 조각 + 검색용 텍스트)."""
 import pymupdf,re,json,shutil
+from PIL import Image
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent; SRC=R/'raw/규정집_20261222.pdf'; D=R/'docs'
 d=pymupdf.open(SRC); toc=d.get_toc()
+(D/'img').mkdir(parents=True,exist_ok=True)  # 이미지는 재사용: 규정집이 바뀌면 docs/img를 지우고 실행
 for s in ('reg','annex','files'): shutil.rmtree(D/s,ignore_errors=True); (D/s).mkdir(parents=True)
 regs=[];part=''
 for l,n,s in toc:
-    if l==1: part=n
+    if l==1: part=n.replace('․','·')
     else:
-        c,t=n.split(' ',1); regs.append(dict(code=c,title=t.strip(),part=part,s=s))
+        c,t=n.translate(str.maketrans('․・','··')).split(' ',1); regs.append(dict(code=c,title=t.strip(),part=part,s=s))
 for i,r in enumerate(regs): r['e']=regs[i+1]['s']-1 if i+1<len(regs) else len(d)
+NORM=str.maketrans({'․':'·','ᆞ':'·','・':'·','･':'·','‧':'·','ž':'·','➀':'①','➁':'②','➂':'③','ⓛ':'①','｢':'「','｣':'」','⌜':'「','⌟':'」'})
 def fixq(t,p):
+    t=t.translate(NORM); t=re.sub(r'(?<=승진)[^가-힣\s,.·](?=전보)','·',t)
     # 글꼴 매핑이 없는 따옴표(U+F000): 원본 화면으로 확인한 본문 쪽만 복원, 나머지는 공백
     q={55:'‘’',222:'“”',227:'“”',515:'“”',518:'“”'}.get(p)
     if q and t.count('\uf000')==2: t=t.replace('\uf000',q[0],1).replace('\uf000',q[1],1)
@@ -31,6 +35,32 @@ NUM=re.compile(r'^\s*\d{1,2}(의\d+)?\.\s*(?!\d)\S'); GA=re.compile(r'^\s*[가�
 REV=re.compile(r'^\s*(제\s*정|개\s*정|일부\s*개정|전부\s*개정|전면\s*개정|폐\s*지)\s*\d{4}')
 sq=lambda s:re.sub(r'\s+','',s)
 esc=lambda s:s.replace('<','&lt;').replace('>','&gt;').replace('*','\\*').replace('~','\\~').replace('[','\\[').replace(']','\\]').replace('_','\\_')
+def shot(x,p,fn):
+    if (D/'img'/fn).exists(): return Image.open(D/'img'/fn).size
+    pg=d[p-1];R0=pg.rect;top,bot=79,R0.height-58
+    if p==x['s'] and x['y0']: top=x['y0']
+    if p==x['e'] and x['y1'] and x['y1']-top>50: bot=x['y1']
+    pm=pg.get_pixmap(dpi=150,clip=pymupdf.Rect(0,top,R0.width,bot)); im=Image.frombytes('RGB',(pm.width,pm.height),pm.samples)
+    # 여백 잘라내기
+    bb=im.convert('L').point(lambda v:255 if v<235 else 0).getbbox()
+    if bb: im=im.crop((max(0,bb[0]-24),max(0,bb[1]-20),min(im.width,bb[2]+24),min(im.height,bb[3]+20)))
+    im.save(D/'img'/fn,'WEBP',quality=72,method=4); return im.size
+def atitle(x):
+    L=[ANX.sub('',x['txt'][0])]+x['txt'][1:40]; out=''
+    for t in L:
+        t=re.sub(r'[<〈][^>〉]*[>〉]?','',t); t=re.sub(r'[(（][^)）]*(관련|개정|신설)[^)）]*[)）]?','',t).strip()
+        if not re.search(r'[가-힣A-Za-z]',t):
+            if out: break
+            continue
+        if re.search(r'^\d{4}\.|(개정|신설)\s*\d{4}',t): continue
+        if t.startswith('['): continue
+        if len(t)==1: out+=t; continue
+        if out: break
+        out=tight(t); break
+    w=out.split(' ')
+    if len(w)>2 and sum(len(k)==1 for k in w)/len(w)>=.6: out=''.join(w)
+    out=re.sub(r'^년월일제(회|호)','',out)
+    return '' if out in ('구분','안양도시공사','상가','징계사유') else out[:40]
 def tight(t):
     t=re.sub(r'\s+',' ',t).strip(); w=t.split(' ')
     return ''.join(w) if len(w)>2 and all(len(x)==1 for x in w) else t
@@ -44,7 +74,9 @@ for r in regs:
             rest=t[m.end():].strip() if m else ''
             inline=bool(re.match(r'^(서식)?\s*(에|의|과|와|을|를|로|으로|및|또는|이|은|는|서식|,|·|호)',rest)) or (len(rest)>60 and rest[0] not in '<〈(（')
             if m and not inline and (cur is None or sq(m.group(0))!=sq(cur['id'])) :
-                cur=dict(id=m.group(0).strip(),s=p,e=p,txt=[]); ann.append(cur)
+                H=d[p-1].rect.height
+                if cur is not None and cur['e']==p and b[1]>H*.3: cur['y1']=b[1]-5
+                cur=dict(id=m.group(0).strip(),s=p,e=p,txt=[],y0=b[1]-5 if b[1]>H*.3 else None,y1=None); ann.append(cur)
             if cur is None: body.append((t,p))
             else:
                 cur['e']=p; cur['txt'].append(t)
@@ -73,11 +105,10 @@ for r in regs:
         elif h2: h2[-1]+=' '+h
     r['enacted']=h2[0] if h2 else ''; r['latest']=h2[-1] if h2 else ''
     r['abolished']=any(re.match(r'폐\s*지',x) for x in h2)
-    o=['---',f'title: "{r["code"]} {r["title"]}"',f'part: "{r["part"]}"',f'source_pages: "{r["s"]}-{r["e"]}"',f'latest_revision: "{r["latest"]}"','---','',f'# {r["title"]}','',
-       f'<small>{r["part"]} · 사규번호 {r["code"]} · 원본 PDF {r["s"]}–{r["e"]}쪽</small>','']
+    o=['---',f'title: "{r["title"]}"','hide: [navigation]',f'part: "{r["part"]}"',f'source_pages: "{r["s"]}-{r["e"]}"',f'latest_revision: "{r["latest"]}"','---','',f'# {r["title"]}','',
+       f'<small>{r["part"]} · 사규번호 {r["code"]} · 원본 {r["s"]}–{r["e"]}쪽</small>','']
     if r['abolished']: o+=['!!! warning "폐지된 사규입니다"','']
     if h2: o+=[f'??? note "제·개정 이력 ({len(h2)}건) — 최근: {esc(h2[-1])}"','']+[f'    - {esc(x)}' for x in h2]+['']
-    if ann: o+=[f'[별표·서식 {len(ann)}건 보기](../annex/{r["code"]}.md){{ .md-button }}','']
     for k,t in paras:
         t=re.sub(r'[ \t]+',' ',t).strip()
         if k=='ch': o+=[f'## {esc(t)}','']
@@ -94,12 +125,16 @@ for r in regs:
             o+=[t+(f'\n{{: .{cls} }}' if cls else ''),'']
     (D/'reg'/f'{r["code"]}.md').write_text('\n'.join(o),encoding='utf8')
     if ann:
-        a=['---',f'title: "{r["code"]} 별표·서식"','---','',f'# {r["title"]} — 별표·서식','',f'[← 본문으로](../reg/{r["code"]}.md)','','표와 서식의 모양은 PDF가 기준입니다. 아래 텍스트는 검색용입니다.','']
+        a=['---',f'title: "{r["title"]} 별표·서식"','hide: [navigation]','---','',f'# {r["title"]} 별표·서식','',f'[← {r["title"]} 본문으로](../reg/{r["code"]}.md)','']
         for i,x in enumerate(ann,1):
-            fn=f'{r["code"]}-{i:02d}.pdf'; q=pymupdf.open(); q.insert_pdf(d,from_page=x['s']-1,to_page=x['e']-1); q.subset_fonts(); q.save(D/'files'/fn,garbage=4,deflate=True,use_objstms=1)
-            head=' '.join(tight(ANX.sub('',t)) for t in x['txt'][:4]); head=re.sub(r'[<〈][^>〉]*[>〉]?','',head).strip()[:50]
-            a+=[f'## {esc(x["id"])} {esc(head)} {{ #x{i} }}','',f'[PDF 열기 ({x["e"]-x["s"]+1}쪽)](../files/{fn}){{ .md-button }}','','??? abstract "검색용 텍스트"','']
-            a+=['    '+esc(re.sub(r'\s+',' ',t).strip())+'  ' for t in x['txt']]+['']
+            fn=f'{r["code"]}-{i:02d}'; q=pymupdf.open(); q.insert_pdf(d,from_page=x['s']-1,to_page=x['e']-1); q.subset_fonts(); q.save(D/'files'/f'{fn}.pdf',garbage=4,deflate=True,use_objstms=1)
+            idt=re.sub(r'\s+',' ',x['id']).strip('[]［］<>〈〉【】〔〕 '); x['t']=atitle(x)
+            a+=[f'## {esc(idt)} <small>{esc(x["t"])}</small> {{ #x{i} }}','',f'[PDF로 열기·인쇄 ({x["e"]-x["s"]+1}쪽)](../files/{fn}.pdf){{ .pdf }}','']
+            for k,p in enumerate(range(x['s'],x['e']+1),1):
+                w,h=shot(x,p,f'{fn}-{k}.webp')
+                a+=[f'![{esc(idt)} {k}쪽](../img/{fn}-{k}.webp){{ .page width={w} height={h} loading=lazy }}','']
+            a+=['??? abstract "글자로 보기 (복사·검색용)"','','    '+' '.join(esc(re.sub(r'\s+',' ',t).strip()) for t in x['txt']),'']
+        r['annex_t']=[x['t'] for x in ann]
         (D/'annex'/f'{r["code"]}.md').write_text('\n'.join(a),encoding='utf8')
     # 대조: 본문 원문 글자수 == md 글자수
     src=sq(''.join(t for t,_ in body)); got=sq(''.join(t for _,t in paras)+''.join(hist))
@@ -107,12 +142,17 @@ for r in regs:
     miss=[n for n in range(1,max(r['nums'] or [0])+1) if n not in r['nums']]
     r['miss']=miss
     print(r['code'],r['title'],'| 조',r['arts'],'누락번호',miss,'| 별표',r['ann'],f"{r['annp']}쪽",'| 글자대조',r['ok'],'| 최근',r['latest'][:40],'폐지' if r['abolished'] else '')
-idx=['# 안양도시공사 규정집','','기준일: 2026. 12. 22. 개정 · 공식 효력은 원본 규정집이 우선합니다.','']
+def day(t):
+    m=re.search(r'(\d{4})\.\s*(\d+)\.\s*(\d+)',t); return f'{m[1]}.{int(m[2]):02d}.{int(m[3]):02d}' if m else ''
+idx=['---','title: 홈','hide: [navigation, toc]','---','','# 안양도시공사 규정집','','기준일: 2026. 12. 22. 개정 · 참고용으로 정리한 비공식 사본이며, 공식 효력은 원본 규정집이 우선합니다.','','<div class="parts" markdown>','']
 pp=None
 for r in regs:
-    if r['part']!=pp: pp=r['part']; idx+=['',f'## {pp}','','| 번호 | 규정 | 최근 제·개정 | 별표·서식 |','|---|---|---|---|']
-    an=f'[{r["ann"]}건](annex/{r["code"]}.md)' if r['ann'] else '-'
-    idx.append(f'| {r["code"]} | [{r["title"]}](reg/{r["code"]}.md){" (폐지)" if r["abolished"] else ""} | {esc(r["latest"][:45])} | {an} |')
+    if r['part']!=pp:
+        if pp: idx+=['</div>','']
+        pp=r['part']; idx+=['<div class="part" markdown>','',f'## {pp}','']
+    sub=' .sub' if len(r['code'])==6 else ''
+    idx+=[f'[{r["title"]}{" (폐지)" if r["abolished"] else ""} <span>{day(r["latest"])}</span>](reg/{r["code"]}.md){{ .row{sub} }}','']
+idx+=['</div>','','</div>','']
 (D/'index.md').write_text('\n'.join(idx),encoding='utf8')
 json.dump(regs,open(R/'tools/regs.json','w'),ensure_ascii=False,indent=1)
 print('TOTAL',len(regs),'조',sum(r['arts'] for r in regs),'별표·서식',sum(r['ann'] for r in regs),'annex쪽',sum(r['annp'] for r in regs),'대조실패',[r['code'] for r in regs if not r['ok']])
