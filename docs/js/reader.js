@@ -19,7 +19,8 @@
       const lab=()=>get('rev')==='0'?'개정표시 보기':'개정표시 숨기기';
       bar.append(btn(lab(),'',b=>{put('rev',get('rev')==='0'?'1':'0');apply();b.textContent=lab();}));
     }
-    bar.append(btn('인쇄','',()=>print()));
+    bar.append(btn('전체 인쇄','',()=>print()));
+    if(art.querySelector('.art')){const t=document.createElement('p');t.className='hint';t.textContent='조문 왼쪽 네모를 선택하면 그 조문만 인쇄할 수 있습니다.';bar.append(t);}
     art.prepend(bar);
     const nav=document.querySelector('.md-sidebar--secondary .md-nav--secondary');
     if(nav&&nav.querySelector('.md-nav__list .md-nav__list')){
@@ -31,5 +32,5 @@
       const o=document.createElement('option');o.value=r.id;o.textContent=(r.id.length===6?'  └ ':'')+r.name;o.selected=r.id===m[2];g.append(o);}
     sel.onchange=()=>location.href=base+'reg/'+sel.value+'/';
   });
-  addEventListener('beforeprint',()=>document.querySelectorAll('article details').forEach(d=>d.open=true));
+  addEventListener('beforeprint',()=>document.body.classList.contains('print-sel')||document.querySelectorAll('article details').forEach(d=>d.open=true));
 })();
