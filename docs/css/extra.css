@@ -34,6 +34,11 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic
 .no-rev .md-typeset .rev{display:none}
 .md-typeset a:not(.headerlink):not(.row):not(.alist a){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;color:var(--jo)}
 .md-typeset .admonition,.md-typeset details{font-size:.92em;box-shadow:none;border:1px solid var(--line)}
+/* 법령정보센터로 나가는 링크 */
+.md-typeset a.law{color:#0b7a5b!important}
+[data-md-color-scheme=slate] .md-typeset a.law{color:#6fd3b0!important}
+.md-typeset a.law::after{content:'↗';font-size:.7em;vertical-align:.25em;margin-left:.05em;opacity:.75}
+@media print{.md-typeset a.law::after{content:none}}
 /* 별표 목록 */
 .md-typeset .alist p{margin:0}
 .md-typeset .alist a{display:block;padding:.42em .3em;border-bottom:1px solid var(--line);color:var(--md-default-fg-color)}
