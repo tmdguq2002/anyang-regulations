@@ -10,11 +10,16 @@ for l,n,s in toc:
     else:
         c,t=n.split(' ',1); regs.append(dict(code=c,title=t.strip(),part=part,s=s))
 for i,r in enumerate(regs): r['e']=regs[i+1]['s']-1 if i+1<len(regs) else len(d)
+def fixq(t,p):
+    # 글꼴 매핑이 없는 따옴표(U+F000): 원본 화면으로 확인한 본문 쪽만 복원, 나머지는 공백
+    q={55:'‘’',222:'“”',227:'“”',515:'“”',518:'“”'}.get(p)
+    if q and t.count('\uf000')==2: t=t.replace('\uf000',q[0],1).replace('\uf000',q[1],1)
+    return t.replace('\uf000',' ').replace('\uffff',' ')
 def lines(p):
     pg=d[p-1];H=pg.rect.height;out=[]
     for b in pg.get_text('dict')['blocks']:
         for l in b.get('lines',[]):
-            t=''.join(s['text'] for s in l['spans']); y=l['bbox'][1]
+            t=fixq(''.join(s['text'] for s in l['spans']),p); y=l['bbox'][1]
             if y<74 or y>H-62:
                 continue
             if t.strip(): out.append((t,l['bbox']))
@@ -37,7 +42,7 @@ for r in regs:
             m=ANX.match(t)
             # 별표/별지 표지는 짧은 단독 줄
             rest=t[m.end():].strip() if m else ''
-            inline=bool(re.match(r'^(서식)?\s*(에|의|과|와|을|를|로|으로|및|또는|이|은|는|서식|,|·|호)',rest)) or len(rest)>60
+            inline=bool(re.match(r'^(서식)?\s*(에|의|과|와|을|를|로|으로|및|또는|이|은|는|서식|,|·|호)',rest)) or (len(rest)>60 and rest[0] not in '<〈(（')
             if m and not inline and (cur is None or sq(m.group(0))!=sq(cur['id'])) :
                 cur=dict(id=m.group(0).strip(),s=p,e=p,txt=[]); ann.append(cur)
             if cur is None: body.append((t,p))
@@ -102,7 +107,7 @@ for r in regs:
     miss=[n for n in range(1,max(r['nums'] or [0])+1) if n not in r['nums']]
     r['miss']=miss
     print(r['code'],r['title'],'| 조',r['arts'],'누락번호',miss,'| 별표',r['ann'],f"{r['annp']}쪽",'| 글자대조',r['ok'],'| 최근',r['latest'][:40],'폐지' if r['abolished'] else '')
-idx=['# 안양도시공사 규정집','','2026. 12. 22. 개정 기준 · 공식 효력은 원본 규정집이 우선합니다.','']
+idx=['# 안양도시공사 규정집','','기준일: 2026. 12. 22. 개정 · 공식 효력은 원본 규정집이 우선합니다.','']
 pp=None
 for r in regs:
     if r['part']!=pp: pp=r['part']; idx+=['',f'## {pp}','','| 번호 | 규정 | 최근 제·개정 | 별표·서식 |','|---|---|---|---|']
