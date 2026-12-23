@@ -2,12 +2,15 @@ site_name: 안양도시공사 규정집 (비공식)
 site_url: https://tmdguq2002.github.io/anyang-regulations/
 theme:
   name: material
+  custom_dir: overrides
+  logo: assets/auc.svg
+  favicon: assets/favicon.svg
   language: ko
   font: false
   palette:
     - {scheme: default, primary: white, accent: indigo, toggle: {icon: material/weather-night, name: 어두운 화면}}
     - {scheme: slate, primary: black, accent: indigo, toggle: {icon: material/weather-sunny, name: 밝은 화면}}
-  features: [navigation.instant, navigation.instant.preview, navigation.top, search.highlight, search.suggest, toc.follow]
+  features: [navigation.instant, navigation.instant.preview, navigation.tabs, navigation.top, search.highlight, search.suggest, toc.follow]
 plugins:
   - search:
       lang: ko
@@ -20,9 +23,11 @@ nav:
   - 홈: index.md
   - 연결 그래프: graph.md
   - "Ⅰ. 설치조례·정관":
+    - 전체 목록: part/1.md
     - "안양도시공사 설립 및 운영 조례": reg/01.md
     - "안양도시공사 정관": reg/0101.md
   - "Ⅱ. 조직·인사":
+    - 전체 목록: part/2.md
     - "직제규정": reg/0201.md
     - "인사규정": reg/0202.md
     - "└ 인사규정 시행내규": reg/020201.md
@@ -37,12 +42,14 @@ nav:
     - "이사회 운영규정": reg/0205.md
     - "기간제 및 단시간근로자 인사규정": reg/0206.md
   - "Ⅲ. 보수·복리후생":
+    - 전체 목록: part/3.md
     - "보수규정": reg/0301.md
     - "복리후생규정": reg/0302.md
     - "└ 피복 지급 등에 관한 내규": reg/030201.md
     - "└ 구내식당 운영에 관한 내규": reg/030202.md
     - "연봉제규정": reg/0303.md
   - "Ⅳ. 감사·복무·일반업무":
+    - 전체 목록: part/4.md
     - "감사규정": reg/0401.md
     - "└ 일상감사 시행 내규": reg/040101.md
     - "└ 임·직원 행동강령": reg/040102.md
@@ -74,6 +81,7 @@ nav:
     - "안전관리규정": reg/0409.md
     - "기록관 운영규정": reg/0410.md
   - "Ⅴ. 재무관리":
+    - 전체 목록: part/5.md
     - "회계규정": reg/0501.md
     - "└ 법인카드 관리 내규": reg/050101.md
     - "물품관리 규정": reg/0502.md
@@ -81,6 +89,7 @@ nav:
     - "여비규정": reg/0503.md
     - "└ 공무 국외여행 운영 내규": reg/050301.md
   - "Ⅵ. 건설사업":
+    - 전체 목록: part/6.md
     - "개발업무규정": reg/0601.md
     - "└ 기술자문위원회 운영 시행 내규": reg/060101.md
     - "└ 개발사업자문위원회 시행내규": reg/060102.md
@@ -88,6 +97,7 @@ nav:
     - "└ 투자심의위원회 시행내규": reg/060201.md
     - "건설공사 집행규정": reg/0603.md
   - "Ⅶ. 사업관리":
+    - 전체 목록: part/7.md
     - "주택관리규정": reg/0701.md
     - "└ 주택관리규정 시행내규": reg/070101.md
     - "임대규정": reg/0702.md

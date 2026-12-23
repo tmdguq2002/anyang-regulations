@@ -76,6 +76,30 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic
 @media(max-width:60em){.parts{columns:1}.md-typeset h2{margin-top:2.4rem}.md-typeset .n2{margin-left:2em}.md-typeset .n3{margin-left:2.8em}}
 #reg-graph{height:70vh;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .md-content__inner:has(#reg-graph){max-width:none}
+/* 목차의 절 들여쓰기 + 좁은 화면 */
+.toc-jeol>.md-nav__link{padding-left:.7rem;font-weight:500!important}
+.toc-jeol>.md-nav{padding-left:.7rem}
+@media screen and (min-width:60em) and (max-width:80em){.reading .md-content__inner{margin-right:1.2rem}.md-content__inner:has(.parts){margin-inline:1.2rem}.md-tabs__list{margin-left:.8rem}.md-header__inner{padding-inline:.6rem}}
+@media screen and (max-width:59.99em){.reading .md-content__inner,.md-content__inner{margin-inline:.8rem;padding-top:.2rem}.reading .md-typeset h2{margin-top:2.6em}
+ .md-typeset .art .n1:not(h3+p){margin-left:.5em}.md-typeset .art .n2:not(h3+p){margin-left:1.5em}.md-typeset .art .n3:not(h3+p){margin-left:2.5em}
+ .tools button{flex:0 1 auto}.tools select{flex:1 1 100%}}
+/* 머리글: 로고·이름은 홈 링크, 메뉴바 */
+.md-header__button.md-logo{display:block!important;margin:.2rem 0;padding:.3rem .2rem .3rem 0}
+.md-header__button.md-logo img{height:1.15rem;width:auto}
+[data-md-color-scheme=slate] .md-header__button.md-logo img{box-sizing:content-box;background:#fff;padding:.16rem .3rem;border-radius:.2rem}
+.md-header__title{display:flex;align-items:center;gap:.7rem;height:2.4rem;line-height:1.3;margin-left:.5rem;font-size:.88rem}
+.md-header__title .brand{font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.md-header__title .brand:hover{color:var(--jo)}
+.md-header__title .here{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:.76rem;padding-left:.7rem;border-left:1px solid var(--line)}
+.md-tabs{background:var(--md-default-bg-color);border-bottom:1px solid var(--line);color:var(--md-default-fg-color)}
+.md-tabs__list{overflow-x:auto;scrollbar-width:none;contain:none}
+.md-tabs__item{height:2.1rem;padding-inline:.55rem;flex:none}
+.md-tabs__item:first-child{padding-left:0}
+.md-tabs__link{font-size:.74rem;font-weight:500;margin-top:.55rem;opacity:.85}
+.md-tabs__item--active .md-tabs__link{font-weight:800;color:var(--jo);opacity:1}
+.parts.one{columns:1;max-width:36rem}
+@media screen{.md-tabs{display:block}}
+@media(max-width:59.99em){.md-header__title .here{display:none}.md-header__title{font-size:.76rem;margin:0 0 0 .1rem;min-width:0;flex:1}.md-header__title .brand{overflow:hidden;text-overflow:ellipsis}.md-header__inner{padding-inline:.4rem}.md-header__button.md-icon{margin:.2rem 0;padding:.3rem}.md-header__inner>label[for=__drawer]{order:-1}.md-header__button.md-logo img{height:.95rem}.md-tabs__list{margin-inline:.8rem}}
 /* 조문 선택 인쇄 */
 .pick{appearance:none;box-sizing:border-box;width:1.15em;height:1.15em;margin:0;border:1.5px solid color-mix(in srgb,var(--mute) 70%,transparent);border-radius:.25em;background:var(--md-default-bg-color);cursor:pointer;font-size:1em;text-indent:0}
 .pick:hover{border-color:var(--jo)}

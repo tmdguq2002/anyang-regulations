@@ -4,8 +4,8 @@ from PIL import Image
 from pathlib import Path
 R=Path(__file__).resolve().parent.parent; SRC=R/'raw/규정집_20261222.pdf'; D=R/'docs'
 d=pymupdf.open(SRC); toc=d.get_toc()
-(D/'img').mkdir(parents=True,exist_ok=True)  # 이미지는 재사용: 규정집이 바뀌면 docs/img를 지우고 실행
-for s in ('reg','annex','files'): shutil.rmtree(D/s,ignore_errors=True); (D/s).mkdir(parents=True)
+for s in ('img','files'): (D/s).mkdir(parents=True,exist_ok=True)  # 재사용: 규정집이 바뀌면 docs/img, docs/files를 지우고 실행
+for s in ('reg','annex'): shutil.rmtree(D/s,ignore_errors=True); (D/s).mkdir(parents=True)
 regs=[];part=''
 for l,n,s in toc:
     if l==1: part=n.replace('․','·')
@@ -127,7 +127,8 @@ for r in regs:
     if ann:
         a=['---',f'title: "{r["title"]} 별표·서식"','hide: [navigation]','---','',f'# {r["title"]} 별표·서식','',f'[← {r["title"]} 본문으로](../reg/{r["code"]}.md)','']
         for i,x in enumerate(ann,1):
-            fn=f'{r["code"]}-{i:02d}'; q=pymupdf.open(); q.insert_pdf(d,from_page=x['s']-1,to_page=x['e']-1); q.subset_fonts(); q.save(D/'files'/f'{fn}.pdf',garbage=4,deflate=True,use_objstms=1)
+            fn=f'{r["code"]}-{i:02d}'; pf=D/'files'/f'{fn}.pdf'
+            if not pf.exists(): q=pymupdf.open(); q.insert_pdf(d,from_page=x['s']-1,to_page=x['e']-1); q.subset_fonts(); q.save(D/'files'/f'{fn}.pdf',garbage=4,deflate=True,use_objstms=1)
             idt=re.sub(r'\s+',' ',x['id']).strip('[]［］<>〈〉【】〔〕 '); x['t']=atitle(x)
             a+=[f'## {esc(idt)} <small>{esc(x["t"])}</small> {{ #x{i} }}','',f'[PDF로 열기·인쇄 ({x["e"]-x["s"]+1}쪽)](../files/{fn}.pdf){{ .pdf }}','']
             for k,p in enumerate(range(x['s'],x['e']+1),1):
@@ -154,5 +155,14 @@ for r in regs:
     idx+=[f'[{r["title"]}{" (폐지)" if r["abolished"] else ""} <span>{day(r["latest"])}</span>](reg/{r["code"]}.md){{ .row{sub} }}','']
 idx+=['</div>','','</div>','']
 (D/'index.md').write_text('\n'.join(idx),encoding='utf8')
+# 편별 목록 화면 (상단 메뉴에서 연결)
+shutil.rmtree(D/'part',ignore_errors=True); (D/'part').mkdir()
+for n,pt in enumerate(dict.fromkeys(r['part'] for r in regs),1):
+    o=['---',f'title: "{pt}"','hide: [navigation, toc]','---','',f'# {pt}','','<div class="parts one" markdown>','']
+    for r in regs:
+        if r['part']!=pt: continue
+        sub=' .sub' if len(r['code'])==6 else ''
+        o+=[f'[{r["title"]}{" (폐지)" if r["abolished"] else ""} <span>{day(r["latest"])}</span>](../reg/{r["code"]}.md){{ .row{sub} }}','']
+    (D/'part'/f'{n}.md').write_text('\n'.join(o+['</div>','']),encoding='utf8')
 json.dump(regs,open(R/'tools/regs.json','w'),ensure_ascii=False,indent=1)
 print('TOTAL',len(regs),'조',sum(r['arts'] for r in regs),'별표·서식',sum(r['ann'] for r in regs),'annex쪽',sum(r['annp'] for r in regs),'대조실패',[r['code'] for r in regs if not r['ok']])
