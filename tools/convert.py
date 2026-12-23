@@ -34,7 +34,7 @@ SUP=re.compile(r'^\s*부\s*칙\s*(<.*|〈.*|\(.*)?$'); HANG=re.compile(r'^\s*[�
 NUM=re.compile(r'^\s*\d{1,2}(의\d+)?\.\s*(?!\d)\S'); GA=re.compile(r'^\s*[가나다라마바사아자차카타파하]\.\s*\S'); PAR=re.compile(r'^\s*(\d{1,2}\)|[가-하]\)|[-○※•])\s*\S')
 REV=re.compile(r'^\s*(제\s*정|개\s*정|일부\s*개정|전부\s*개정|전면\s*개정|폐\s*지)\s*\d{4}')
 sq=lambda s:re.sub(r'\s+','',s)
-esc=lambda s:s.replace('<','&lt;').replace('>','&gt;').replace('*','\\*').replace('~','\\~').replace('[','\\[').replace(']','\\]').replace('_','\\_')
+esc=lambda s:s.replace('<','&lt;').replace('>','&gt;').replace('*','\\*').replace('[','\\[').replace(']','\\]').replace('_','\\_')
 def shot(x,p,fn):
     if (D/'img'/fn).exists(): return Image.open(D/'img'/fn).size
     pg=d[p-1];R0=pg.rect;top,bot=79,R0.height-58
