@@ -19,16 +19,18 @@ def fixq(t,p):
     q={55:'‘’',222:'“”',227:'“”',515:'“”',518:'“”'}.get(p)
     if q and t.count('\uf000')==2: t=t.replace('\uf000',q[0],1).replace('\uf000',q[1],1)
     return t.replace('\uf000',' ').replace('\uffff',' ')
+# 본문 안의 계산식·표: 원본 모양 그대로 이미지로 (쪽: 위, 아래)
+FIG={134:(498,568),135:(200,258),522:(316,490)}
 def lines(p):
     pg=d[p-1];H=pg.rect.height;out=[]
     for b in pg.get_text('dict')['blocks']:
         for l in b.get('lines',[]):
             t=fixq(''.join(s['text'] for s in l['spans']),p); y=l['bbox'][1]
-            if y<74 or y>H-62:
+            if (y<74 or y>H-62) and not re.search(r'[\[［]\s*별\s*[지표]',t):  # 쪽 맨 위 서식 제목은 유지
                 continue
             if t.strip(): out.append((t,l['bbox']))
     return out
-ANX=re.compile(r'^\s*[\[［【<〈〔]\s*(별\s*표|별\s*지|서\s*식)[^\]］】>〉〕]*[\]］】>〉〕]')
+ANX=re.compile(r'^\s*(?:■\s*임·?직원\s*행동강령\s*)?\[?[\[［【<〈〔]\s*(별\s*표|별\s*지|서\s*식)[^\]］】>〉〕]*[\]］】>〉〕]')
 CH=re.compile(r'^\s*제\s*(\d+)\s*(장|절|관)(의\s*\d+)?\s+\S'); ART=re.compile(r'^\s*제\s*(\d+)\s*조(?:의\s*(\d+)|(\d+)(?=\())?\s*(\([^)]*\)?|제\d+조\(|<?삭제|【|\[)')
 SUP=re.compile(r'^\s*부\s*칙\s*(<.*|〈.*|\(.*)?$'); HANG=re.compile(r'^\s*[①-⑳㉑-㉟]')
 NUM=re.compile(r'^\s*\d{1,2}(의\d+)?\.\s*(?!\d)\S'); GA=re.compile(r'^\s*[가나다라마바사아자차카타파하]\.\s*\S'); PAR=re.compile(r'^\s*(\d{1,2}\)|[가-하]\)|[-○※•])\s*\S')
@@ -37,7 +39,7 @@ sq=lambda s:re.sub(r'\s+','',s)
 esc=lambda s:s.replace('<','&lt;').replace('>','&gt;').replace('*','\\*').replace('[','\\[').replace(']','\\]').replace('_','\\_')
 def shot(x,p,fn):
     if (D/'img'/fn).exists(): return Image.open(D/'img'/fn).size
-    pg=d[p-1];R0=pg.rect;top,bot=79,R0.height-58
+    pg=d[p-1];R0=pg.rect;top,bot=(71 if any(l[1][1]<74 for l in lines(p)) else 79),R0.height-58
     if p==x['s'] and x['y0']: top=x['y0']
     if p==x['e'] and x['y1'] and x['y1']-top>50: bot=x['y1']
     pm=pg.get_pixmap(dpi=150,clip=pymupdf.Rect(0,top,R0.width,bot)); im=Image.frombytes('RGB',(pm.width,pm.height),pm.samples)
@@ -73,11 +75,15 @@ for r in regs:
             # 별표/별지 표지는 짧은 단독 줄
             rest=t[m.end():].strip() if m else ''
             inline=bool(re.match(r'^(서식)?\s*(에|의|과|와|을|를|로|으로|및|또는|이|은|는|서식|,|·|호)',rest)) or (len(rest)>60 and rest[0] not in '<〈(（')
-            if m and not inline and (cur is None or sq(m.group(0))!=sq(cur['id'])) :
+            num=lambda x:re.sub(r'\(.*|[^\d가-힣의-]','',sq(x))
+            if m and not inline and not (r['code']=='040102' and num(m.group(0)) in {num(a['id']) for a in ann}) and (cur is None or sq(m.group(0))!=sq(cur['id'])) :
                 H=d[p-1].rect.height
                 if cur is not None and cur['e']==p and b[1]>H*.3: cur['y1']=b[1]-5
-                cur=dict(id=m.group(0).strip(),s=p,e=p,txt=[],y0=b[1]-5 if b[1]>H*.3 else None,y1=None); ann.append(cur)
-            if cur is None: body.append((t,p))
+                cur=dict(id=re.sub(r'^\s*■[^\[]*','',m.group(0)).strip(),s=p,e=p,txt=[],y0=b[1]-5 if b[1]>H*.3 else None,y1=None); ann.append(cur)
+            if cur is None and p in FIG and FIG[p][0]<b[1]<FIG[p][1]:
+                if body and body[-1][0].startswith('\ue000') and body[-1][1]==p: body[-1]=(body[-1][0]+t,p)
+                else: body.append(('\ue000'+t,p))
+            elif cur is None: body.append((t,p))
             else:
                 cur['e']=p; cur['txt'].append(t)
     # 본문
@@ -86,7 +92,8 @@ for r in regs:
         if not seen and not CH.match(t) and not ART.match(t) and not SUP.match(t): hist.append(t.strip()); continue
         seen=True; k=None
         a=ART.match(t)
-        if SUP.match(t): k='sup';insup=True
+        if t.startswith('\ue000'): k='fig'; t=f'{p}'+t
+        elif SUP.match(t): k='sup';insup=True
         elif CH.match(t) and not insup and len(t.strip())<45: k='ch'
         elif a:
             n=int(a.group(1))
@@ -96,7 +103,7 @@ for r in regs:
         elif NUM.match(t):k='num'
         elif GA.match(t):k='ga'
         elif PAR.match(t):k='par'
-        if k or not paras or paras[-1][0] in('ch',): paras.append([k or 'p',t])
+        if k or not paras or paras[-1][0] in('ch','fig'): paras.append([k or 'p',t])
         else: paras[-1][1]+=t
     r['arts']=sum(1 for k,_ in paras if k=='art'); r['nums']=[int(ART.match(t).group(1)) for k,t in paras if k=='art']
     ttl=[h for h in hist]; h2=[]
@@ -111,6 +118,9 @@ for r in regs:
     if h2: o+=[f'??? note "제·개정 이력 ({len(h2)}건) — 최근: {esc(h2[-1])}"','']+[f'    - {esc(x)}' for x in h2]+['']
     for k,t in paras:
         t=re.sub(r'[ \t]+',' ',t).strip()
+        if k=='fig':
+            pg,alt=t.split('\ue000'); pg=int(pg); fn=f'body-{pg}.webp'; q=d[pg-1]; pm=q.get_pixmap(dpi=170,clip=pymupdf.Rect(40,FIG[pg][0],q.rect.width-30,FIG[pg][1])); Image.frombytes('RGB',(pm.width,pm.height),pm.samples).save(D/'img'/fn,'WEBP',quality=80)
+            o+=[f'![{esc(alt)}](../img/{fn}){{ .page width={pm.width} height={pm.height} loading=lazy }}','']; continue
         if k=='ch': o+=[f'## {esc(t)}','']
         elif k=='sup': o+=[f'## {esc(t)}','']
         elif k=='art':
@@ -138,7 +148,7 @@ for r in regs:
         r['annex_t']=[x['t'] for x in ann]
         (D/'annex'/f'{r["code"]}.md').write_text('\n'.join(a),encoding='utf8')
     # 대조: 본문 원문 글자수 == md 글자수
-    src=sq(''.join(t for t,_ in body)); got=sq(''.join(t for _,t in paras)+''.join(hist))
+    src=sq(''.join(t.replace('\ue000','') for t,_ in body)); got=sq(''.join(t.split('\ue000')[-1] for _,t in paras)+''.join(hist))
     r['annex']=[re.sub(r'\s+','',x['id']) for x in ann]; r['ok']=sorted(src)==sorted(got); r['ann']=len(ann); r['annp']=len({p for x in ann for p in range(x['s'],x['e']+1)})
     miss=[n for n in range(1,max(r['nums'] or [0])+1) if n not in r['nums']]
     r['miss']=miss

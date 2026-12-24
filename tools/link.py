@@ -60,7 +60,7 @@ for r in regs:
             m=re.match(r'### (제\s*\d+\s*조(?:의\s*\d+)?).*\{ #(\S+) \}',ln); art=(re.sub(r'\s','',m[1]),m[2]) if m else art
             if re.match(r'## 부\s*칙',ln): sup=True;art=('부칙',None)
             out.append(ln);continue
-        if hdr<2 or not ln.strip() or ln.startswith(('{:','???','    ','!!!','<small','[별표·서식')): out.append(ln);continue
+        if hdr<2 or not ln.strip() or ln.startswith(('![','{:','???','    ','!!!','<small','[별표·서식')): out.append(ln);continue
         res='';pos=0;last=None;lend=-1;done=set();lawbase=None;amend=sup and bool(re.search(r'일부를\s*다음과\s*같이',ln))
         for m in TOK.finditer(ln):
             before=ln[:m.start()]; txt=m[0]; url=None
