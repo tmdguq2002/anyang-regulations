@@ -20,7 +20,7 @@ TOK=re.compile(rf"""(?P<law>[「『“”"‘'](?!\s*(?:안양도시공사\s*)?(
  rf"""|(?P<name>(?<![가-힣])(?:안양도시공사\s*|공사\s*)?(?:{NAME}|(?P<n01b>설립\s*및\s*운영\s*조례))(?![가-힣]*위원회))"""
  r"""|(?P<art>제\s*(?P<a>\d+)\s*조(?:의\s*(?P<b>\d+)(?!\s*[항호])|(?P<b2>\d+)(?=\())?)"""
  r"""|(?P<rng>(?<=[~∼～\-–])\s*(?P<ra>\d+)\s*조(?:의\s*(?P<rb>\d+))?|(?<=부터)\s*(?P<ra2>\d+)\s*조|(?<=내지)\s*(?P<ra3>\d+)\s*조|(?<=[\s(]법)\s*(?P<ra4>\d+)\s*조)"""
- r"""|(?P<anx>별표\s*(?:제?\s*(?P<t>\d+(?:의\s*\d+|-\d+)?)\s*호?)?|별지\s*제?\s*(?P<f>\d+(?:의\s*\d+|-\d+)?)\s*호(?:의\s*(?P<f2>\d+))?\s*서식)""")
+ r"""|(?P<anx>별표\s*(?:제?\s*(?P<t>\d+(?:의\s*\d+|-\d+)?)\s*호?)?|별지\s*제?\s*(?P<f>\d+(?:의\s*\d+|-\d+)?)\s*호(?:의\s*(?P<f2>\d+))?(?:\s*서식)?|(?:(?<=및 )|(?<=또는 )|(?<=\[))제\s*(?P<f3>\d+(?:-\d+)?)\s*호\s*서식)""")
 # 법령 이름 -> 국가법령정보센터 주소 (이름이 실제로 있는지 확인하고 tools/laws.json 에 저장)
 import html,urllib.parse,urllib.request
 LF=R/'tools/laws.json';LAWS=json.loads(LF.read_text()) if LF.exists() else {}
@@ -39,18 +39,19 @@ def aliases(md):
     o={}
     for m in re.finditer(r'[「]([^」]{2,45})[」]\s*\(\s*이하\s*[“”"‘\'「]?\s*(법|영|공급규칙|[가-힣]{1,8}법)\s*[“”"’\'」]?\s*이?라',md): o.setdefault(m[2],m[1])
     return o
-review=[];dangling=[];nolaw=Counter()
+review=[];ext=[];dangling=[];nolaw=Counter()
 GAP=re.compile(r'^(?:[\s,·․ㆍ~∼～\\\-–]|제\s*\d+\s*[장절]|의\s*규정(?=\s*(?:제|$))|에(?=\s*$)|단서|본문|전단|후단|각\s*호|[가-하]목|(?:의)?(?=제\s*\d+항)|제\s*\d+\s*항|제\s*\d+\s*호(?:의\s*\d+)?|및|또는|내지|부터|까지|와|과|제\d+항|제\d+호|각\s*호|의|」|』|”|"|\([^)]*\))*$')
 EXT=re.compile(r'(」|』|법|법률|시행령|시행규칙|영|령|규칙|조례|규정|내규|정관|지침|기준|요령|계약서|강령|헌법)$'); SELF=re.compile(r'(?:^|[^가-힣])(이|본|동)\s*(규정|내규|강령|정관|조례)$')
 def anxkey(m):
+    if m['f3']: return '별지제'+m['f3']+'호'
     if m['f']: return '별지제'+re.sub(r'\s','',m['f'])+'호'+('의'+m['f2'] if m['f2'] else '')
     return '별표'+(re.sub(r'\s','',m['t']) if m['t'] else '')
 def anxmap(r):
     o={}
     for i,x in enumerate(r.get('annex',[]),1):
-        k=re.sub(r'[^\d가-힣-]','',x); k=re.sub(r'^별표제?(\d+)호?',r'별표\1',k); k=re.sub(r'^(별지제?[\d-]+호(?:의\d+)?).*',r'\1',k).replace('별지제','별지제'); o.setdefault(k,i)
+        k=re.sub(r'\(.*','',x); k=re.sub(r'[^\d가-힣-]','',k); k=re.sub(r'^별지(?=\d)','별지제',k); k=re.sub(r'^별표제?(\d+)호?',r'별표\1',k); k=re.sub(r'^(별지제?[\d-]+호(?:의\d+)?).*',r'\1',k).replace('별지제','별지제'); o.setdefault(k,i)
     return o
-FORCE={('0409','안전관리자와 '):('l','산업안전보건법')}  # 문맥으로만 알 수 있는 곳
+FORCE={('040101','조 및 공사 '):('x',None),('0409','안전관리자와 '):('l','산업안전보건법')}  # 문맥으로만 알 수 있는 곳
 edges=Counter();back=defaultdict(list);stat=Counter();samples=[]
 for r in regs:
     c=r['code'];f=D/f'reg/{c}.md';out=[];art=None;sup=False;am=anxmap(r);hdr=0;src=f.read_text();AL=aliases(src); AL.update({'0703':{'법':'주택법'}}.get(c,{}));amend=False
@@ -94,6 +95,7 @@ for r in regs:
                     if art and art not in back[c[:4],c]: back[c[:4],c].append(art)
                 elif EXT.search(b): tgt=('x',None)
                 else: tgt=('r',c) if not sup else ('x',None)
+                if c=='0703' and art and art[1]=='a84' and m.start()==0: tgt=('x',None)   # 제목이 '제84조제85조(…)'인 곳
                 last=tgt;lend=m.end()
                 no=m['a'] or m['ra'] or m['ra2'] or m['ra3'] or m['ra4']; su=m['b'] or m['b2'] or m['rb']; aid='a'+no+('-'+su if su else '')
                 if tgt and tgt[0]=='l':
@@ -104,8 +106,14 @@ for r in regs:
                 if tgt[0]=='r' and aid in heads[tgt[1]] and not (tgt[1]==c and art and art[1]==aid):
                     url=(f'{tgt[1]}.md' if tgt[1]!=c else '')+f'#{aid}'; stat['조문']+=1; review.append((c,tgt[1],before[-32:]+'«'+txt.strip()+'»'+ln[m.end():m.end()+10]))
             else:
-                i=am.get(anxkey(m))
-                if i and not sup: url=f'../annex/{c}.md#x{i}';stat['별표']+=1
+                key_=anxkey(m); g2=ln[lend:m.start()] if lend>=0 else None; tc=c; M=am
+                near=g2 is not None and re.fullmatch(r'(?:[\s“”"’\[〔(」]|및|의|제\s*\d+\s*[조항호])*',g2)
+                if last and last[0]=='r' and last[1]!=c and near: tc=last[1]; M=anxmap(by[tc])   # 다른 규정의 별표
+                i=M.get(key_)
+                if not i and key_=='별표' and sum(k.startswith('별표') for k in M)==1: i=M.get('별표1')
+                if (last and last[0] in 'lx' and near) or re.search(r'(?:시행령|시행규칙|규칙|지침|고시\)?)[\s’”」의]*[“"\[〔(]?\s*$',before):
+                    ext.append((c,before[-45:]+'«'+txt+'»')); i=None   # 외부 법령·지침의 별표
+                if i and not sup: url=f'../annex/{tc}.md#x{i}';stat['별표']+=1
                 elif not sup: stat['별표미연결']+=1
             if url: lead=txt[:len(txt)-len(txt.lstrip())]; res+=ln[pos:m.start()]+lead+f'[{txt.strip()}]({url}'+('' if url.endswith('}') else ')')+txt[len(txt.rstrip()):];pos=m.end()
         out.append(res+ln[pos:])
@@ -180,4 +188,4 @@ hide: [toc, navigation]
 print('인용관계',len(edges),'인용횟수',sum(edges.values()),dict(stat),'고립',sum(1 for r in regs if not any(r['code'] in (e['source'],e['target']) for e in E)))
 json.dump(samples,open('/tmp/samples.json','w'),ensure_ascii=False)
 LF.write_text(json.dumps(LAWS,ensure_ascii=False,indent=1,sort_keys=True))
-json.dump(dict(review=review,dangling=dangling,nolaw=[[*k,v] for k,v in nolaw.items()]),open('/tmp/review.json','w'),ensure_ascii=False)
+json.dump(dict(ext=ext,review=review,dangling=dangling,nolaw=[[*k,v] for k,v in nolaw.items()]),open('/tmp/review.json','w'),ensure_ascii=False)
